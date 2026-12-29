@@ -581,7 +581,13 @@ class MspHelper {
             out ??= 255; // Cleanflight defines "CHANNEL_FORWARDING_DISABLED" as "(uint8_t)0xFF"
             buffer.push8(out).push32(servoConfiguration.reversedInputSources);
 
-            await MSP.promise(MSPCodes.MSP_SET_SERVO_CONFIGURATION, buffer);
+            const response = await MSP.promise(MSPCodes.MSP_SET_SERVO_CONFIGURATION, buffer);
+            if (response?.unsupported === 1) {
+                throw new MspError(
+                    `FC rejected servo ${servoIndex + 1} configuration`,
+                    MSPCodes.MSP_SET_SERVO_CONFIGURATION,
+                );
+            }
         }
     }
 

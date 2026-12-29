@@ -330,4 +330,31 @@ describe("Servos MSP wiring", () => {
             expect(mspHelper.sendServoConfigurations).not.toHaveBeenCalled();
         });
     });
+
+    it("clamps middle into min..max and keeps min <= max before sending", async () => {
+        vm().servoConfigs[0].min = 1000;
+        vm().servoConfigs[0].middle = 900;
+        vm().servoConfigs[0].max = 2000;
+
+        vm().servoConfigs[1].min = 1800;
+        vm().servoConfigs[1].middle = 1500;
+        vm().servoConfigs[1].max = 1200;
+
+        await vm().saveServoConfig();
+
+        expect(fcStore.servoConfig[0]).toMatchObject({ min: 1000, middle: 1000, max: 2000 });
+        expect(vm().servoConfigs[0]).toMatchObject({ min: 1000, middle: 1000, max: 2000 });
+        expect(fcStore.servoConfig[1]).toMatchObject({ min: 1800, middle: 1800, max: 1800 });
+        expect(vm().servoConfigs[1]).toMatchObject({ min: 1800, middle: 1800, max: 1800 });
+    });
+
+    it("keeps the tab dirty when sendServoConfigurations rejects", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(mspHelper.sendServoConfigurations).mockRejectedValueOnce(new Error("FC rejected servo 1"));
+        vm().servoConfigs[0].middle = 1400;
+
+        await vm().saveServoConfig();
+
+        expect(vm().configHasChanged).toBe(true);
+    });
 });
