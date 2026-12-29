@@ -27,8 +27,11 @@ import { useFlightControllerStore } from "../../src/stores/fc";
 import * as timers from "../../src/js/timers";
 import MSP from "../../src/js/msp";
 import MSPCodes from "../../src/js/msp/MSPCodes";
+import { MspError } from "../../src/js/msp/mspErrors";
 import { mspHelper } from "../../src/js/msp/MSPHelper";
 import { MIXER_IDS } from "../../src/js/utils/servoMixerModel";
+
+const saveToEepromMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/js/timers", () => ({
     addInterval: vi.fn(),
@@ -40,7 +43,7 @@ vi.mock("../../src/js/msp", () => ({ default: { promise: vi.fn(), send_message: 
 vi.mock("../../src/js/msp/MSPHelper", () => ({
     mspHelper: { sendServoConfigurations: vi.fn(), sendServoMixRules: vi.fn() },
 }));
-vi.mock("../../src/composables/useReboot", () => ({ useReboot: () => ({ saveToEeprom: vi.fn() }) }));
+vi.mock("../../src/composables/useReboot", () => ({ useReboot: () => ({ saveToEeprom: saveToEepromMock }) }));
 vi.mock("../../src/js/localization", () => ({ i18n: { getMessage: (key: string) => key } }));
 vi.mock("i18next-vue", () => ({
     useTranslation: () => ({
@@ -348,13 +351,16 @@ describe("Servos MSP wiring", () => {
         expect(vm().servoConfigs[1]).toMatchObject({ min: 1800, middle: 1800, max: 1800 });
     });
 
-    it("keeps the tab dirty when sendServoConfigurations rejects", async () => {
+    it("keeps the tab dirty and skips EEPROM persistence when sendServoConfigurations rejects", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.mocked(mspHelper.sendServoConfigurations).mockRejectedValueOnce(new Error("FC rejected servo 1"));
+        vi.mocked(mspHelper.sendServoConfigurations).mockRejectedValueOnce(
+            new MspError("FC rejected servo 1 configuration", MSPCodes.MSP_SET_SERVO_CONFIGURATION),
+        );
         vm().servoConfigs[0].middle = 1400;
 
         await vm().saveServoConfig();
 
+        expect(saveToEepromMock).not.toHaveBeenCalled();
         expect(vm().configHasChanged).toBe(true);
     });
 });

@@ -583,8 +583,9 @@ class MspHelper {
 
             const response = await MSP.promise(MSPCodes.MSP_SET_SERVO_CONFIGURATION, buffer);
             if (response?.unsupported === 1) {
+                const applied = servoIndex > 0 ? ` after applying servos 1-${servoIndex} in RAM` : "";
                 throw new MspError(
-                    `FC rejected servo ${servoIndex + 1} configuration`,
+                    `FC rejected servo ${servoIndex + 1} configuration${applied}`,
                     MSPCodes.MSP_SET_SERVO_CONFIGURATION,
                 );
             }

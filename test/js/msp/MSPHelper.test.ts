@@ -694,7 +694,29 @@ describe("MspHelper", () => {
             expect(promiseSpy).toHaveBeenCalledOnce();
         });
 
-        it("resolves when the FC accepts all servos or runs in virtual mode", async () => {
+        it("resolves when the FC accepts all servos", async () => {
+            const servo = {
+                min: 1000,
+                middle: 1500,
+                max: 2000,
+                rate: 100,
+                indexOfChannelToForward: 255,
+                reversedInputSources: 0,
+            };
+            fcStore.servoConfig = [{ ...servo }, { ...servo }];
+            const promiseSpy = vi.spyOn(MSP, "promise").mockResolvedValue({
+                command: MSPCodes.MSP_SET_SERVO_CONFIGURATION,
+                data: new MspDataView(new ArrayBuffer(0)),
+                length: 0,
+                crcError: false,
+                unsupported: 0,
+            });
+
+            await expect(mspHelper.sendServoConfigurations()).resolves.toBeUndefined();
+            expect(promiseSpy).toHaveBeenCalledTimes(2);
+        });
+
+        it("resolves in virtual mode when MSP.promise returns undefined", async () => {
             fcStore.servoConfig = [
                 {
                     min: 1000,
