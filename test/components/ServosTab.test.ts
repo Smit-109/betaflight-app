@@ -376,4 +376,25 @@ describe("Servos MSP wiring", () => {
         expect(saveToEepromMock).not.toHaveBeenCalled();
         expect(vm().configHasChanged).toBe(true);
     });
+
+    it("disables servo row inputs while a save is pending", async () => {
+        let release!: () => void;
+        vi.mocked(mspHelper.sendServoConfigurations).mockImplementationOnce(
+            () =>
+                new Promise<void>((resolve) => {
+                    release = resolve;
+                }),
+        );
+
+        const saving = vm().saveServoConfig();
+        await flushPromises();
+
+        expect(wrapper.find('input[type="checkbox"]').attributes("disabled")).toBeDefined();
+
+        release();
+        await saving;
+        await flushPromises();
+
+        expect(wrapper.find('input[type="checkbox"]').attributes("disabled")).toBeUndefined();
+    });
 });
