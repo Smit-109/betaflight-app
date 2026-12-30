@@ -334,6 +334,19 @@ describe("Servos MSP wiring", () => {
         });
     });
 
+    it("does not change the other fields during a live preview", async () => {
+        vm().liveMode = true;
+        vm().servoConfigs[1].max = 1400;
+        vm().onServoChange();
+        const preview = vi.mocked(timers.addTimeout).mock.calls.find(([name]) => name === "servos_update")![1];
+
+        preview();
+        await flushPromises();
+
+        expect(fcStore.servoConfig[1]).toMatchObject({ min: 1000, middle: 1400, max: 1400 });
+        expect(vm().servoConfigs[1]).toMatchObject({ min: 1000, middle: 1500, max: 1400 });
+    });
+
     it("clamps middle into min..max and keeps min <= max before sending", async () => {
         vm().servoConfigs[0].min = 1000;
         vm().servoConfigs[0].middle = 900;
